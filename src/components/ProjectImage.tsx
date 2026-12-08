@@ -5,16 +5,17 @@ type ProjectImageProps = {
   src: string;
   alt: string;
   position?: string;
+  fit?: 'cover' | 'contain';
   className?: string;
 };
 
 /** Missing future files gracefully fall back without breaking the page. */
-export function ProjectImage({ src, alt, position, className = '' }: ProjectImageProps) {
+export function ProjectImage({ src, alt, position, fit = 'cover', className = '' }: ProjectImageProps) {
   const [failed, setFailed] = useState(false);
   const imageUrl = `${import.meta.env.BASE_URL}${src.replace(/^\/+/, '')}`;
 
   return (
-    <div className={`project-image ${className}`}>
+    <div className={`project-image${fit === 'contain' ? ' project-image--contain' : ''} ${className}`}>
       {failed ? (
         <div className="project-image__fallback" role="img" aria-label={alt}>
           <ImageIcon size={30} strokeWidth={1.2} />

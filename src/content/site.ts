@@ -3,7 +3,7 @@
  * Images live in public/images/. Replace the preview files with your own photos
  * and update `image` below. No backend is needed.
  */
-export type Category = 'Музыканты' | 'Аниме' | 'Игры' | 'Фильмы и сериалы' | 'Авторские';
+export type Category = 'Музыканты' | 'Блогеры' | 'Спортсмены' | 'Аниме' | 'Игры' | 'Фильмы и сериалы' | 'Авторские';
 export type Project = {
   id: string;
   title: string;
@@ -11,6 +11,7 @@ export type Project = {
   category: Category;
   image: string;
   imagePosition?: string;
+  imageFit?: 'cover' | 'contain';
   imageAlt: string;
   description?: string;
 };
@@ -54,6 +55,22 @@ export const site: SiteContent = {
   /** Latest first. The UI displays a maximum of 3 completed projects. */
   completed: [
     {
+      id: 'utopiashow',
+      title: 'UtopiaShow',
+      code: 'BLG-001',
+      category: 'Блогеры',
+      image: '/images/utopiashow-preview.webp',
+      imageAlt: 'Фигурка Евгения Попадинца с гитарой и скейтбордом на красном фоне',
+    },
+    {
+      id: 'david-belle',
+      title: 'David Belle',
+      code: 'SPT-001',
+      category: 'Спортсмены',
+      image: '/images/david-belle-preview.webp',
+      imageAlt: 'Фигурка Давида Белля в худи, с руками в карманах, на бирюзовом фоне',
+    },
+    {
       id: 'tritia',
       title: 'TRITIA',
       code: 'MUS-0001 — MUS-0003',
@@ -82,7 +99,7 @@ export const site: SiteContent = {
       code: 'MUS-0004 — MUS-0008',
       category: 'Музыканты',
       image: '/images/hatters-preview.webp',
-      imagePosition: 'center 40%',
+      imageFit: 'contain',
       imageAlt: 'Логотип The Hatters',
     },
     {
@@ -99,7 +116,7 @@ export const site: SiteContent = {
       code: 'MUS-0011 — MUS-0014',
       category: 'Музыканты',
       image: '/images/tdd-preview.webp',
-      imagePosition: 'center 44%',
+      imageFit: 'contain',
       imageAlt: 'Логотип Три Дня Дождя',
     },
   ],

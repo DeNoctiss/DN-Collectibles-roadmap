@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
   Check,
   CheckCircle2,
-  Clock3,
   Instagram,
   Layers3,
   Send,
@@ -12,10 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import { ProjectImage } from './components/ProjectImage';
-import { site, type Project } from './content/site';
+import { site, type Category, type Project } from './content/site';
 import './styles.css';
 
 const year = new Date().getFullYear();
+const archiveUrl = `${import.meta.env.BASE_URL}completed.html`;
 
 type SocialKey = keyof typeof site.social;
 const socialName: Record<SocialKey, string> = {
@@ -72,15 +73,26 @@ function SectionHeading({
   );
 }
 
-function FinishedCard({ project }: { project: Project }) {
+const categoryTones: Partial<Record<Category, string>> = {
+  Блогеры: 'bloggers',
+  Спортсмены: 'sports',
+  Музыканты: 'music',
+  Аниме: 'anime',
+};
+
+function CategoryTag({ category }: { category: Category }) {
+  return <span className="category-tag" data-tone={categoryTones[category]}>{category}</span>;
+}
+
+function FinishedCard({ project, heading: Heading }: { project: Project; heading: 'h2' | 'h3' }) {
   return (
     <article className="finished-card" aria-label={`${project.title} — завершённый проект`}>
       <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} />
       <div className="finished-card__shade" aria-hidden="true" />
-      <span className="finished-card__category">{project.category}</span>
+      <CategoryTag category={project.category} />
       <div className="finished-card__bottom">
         <div className="finished-card__info">
-          <h3>{project.title}</h3>
+          <Heading className="finished-card__title">{project.title}</Heading>
           {project.code && <p>{project.code}</p>}
         </div>
         <span className="finished-card__check" title="Завершено"><Check size={15} strokeWidth={2.8} /></span>
@@ -89,15 +101,33 @@ function FinishedCard({ project }: { project: Project }) {
   );
 }
 
+function CompletedGrid({ projects, heading }: { projects: Project[]; heading: 'h2' | 'h3' }) {
+  return (
+    <div className="completed-grid">
+      {projects.map(project => <FinishedCard key={project.id} project={project} heading={heading} />)}
+    </div>
+  );
+}
+
+function CompletedArchive() {
+  return (
+    <section className="completed-archive" aria-labelledby="archive-heading">
+      <h1 id="archive-heading">Завершённые проекты</h1>
+      {site.completed.length > 0 ? (
+        <CompletedGrid projects={site.completed} heading="h2" />
+      ) : <p>Здесь появятся завершённые проекты.</p>}
+    </section>
+  );
+}
+
 function PlannedCard({ project }: { project: Project }) {
   return (
     <article className="planned-card">
-      <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} />
+      <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} fit={project.imageFit} />
       <div className="planned-card__body">
-        <span className="project-label">{project.category}</span>
+        <CategoryTag category={project.category} />
         <h3>{project.title}</h3>
         {project.code ? <p className="project-code">{project.code}</p> : <p className="project-code">Анонс позже</p>}
-        <span className="planned-card__state"><Clock3 size={13} /> В планах</span>
       </div>
     </article>
   );
@@ -133,7 +163,7 @@ function SocialLink({
   );
 }
 
-function App() {
+function App({ isArchive = false }: { isArchive?: boolean }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -146,88 +176,26 @@ function App() {
   }, [notice]);
 
   return (
-    <div className="app-shell">
+    <div className={isArchive ? 'app-shell app-shell--archive' : 'app-shell'}>
       <a className="skip-link" href="#content">Перейти к содержимому</a>
 
       <header className="site-header">
         <div className="container site-header__inner">
           <Brand />
           <nav aria-label="Основная навигация">
-            <a href="#content" aria-current="page" className="nav-link nav-link--active">Роадмап</a>
+            <a
+              href={isArchive ? import.meta.env.BASE_URL : '#content'}
+              aria-current={isArchive ? undefined : 'page'}
+              className="nav-link"
+            >Роадмап</a>
+            <a href={archiveUrl} aria-current={isArchive ? 'page' : undefined} className="nav-link">Архив</a>
           </nav>
           <div className="header__balance" aria-hidden="true" />
         </div>
       </header>
 
       <main className="container" id="content">
-        <section className="hero" aria-labelledby="page-heading">
-          <span className="hero__eyebrow"><span className="hero__rule" /> DN COLLECTIBLES</span>
-          <h1 id="page-heading">{site.heading}</h1>
-          <p>{site.intro}</p>
-          <span className="hero__watermark" aria-hidden="true">DN</span>
-        </section>
-
-        <div className="timeline" aria-label="Статусы проектов">
-          <section className="timeline-section timeline-section--done" aria-labelledby="finished-heading">
-            <SectionHeading id="finished-heading" status="done" title="Последние завершённые проекты" description="Коллекции, которые уже созданы и готовы." />
-            <div className="timeline-section__content">
-              <div className="completed-grid">
-                {site.completed.slice(0, 3).map(project => <FinishedCard key={project.id} project={project} />)}
-              </div>
-            </div>
-          </section>
-
-          <section className="timeline-section timeline-section--active" aria-labelledby="active-heading">
-            <SectionHeading id="active-heading" status="active" title="В работе" description="Фигурки, над которыми сейчас идёт работа." />
-            <div className="timeline-section__content active-list">
-              {site.active.map(project => (
-                <article className="active-card" key={project.id}>
-                  <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} className="active-card__art" />
-                  <div className="active-card__details">
-                    <div className="active-card__topline"><span className="project-label">{project.category}</span><span className="active-status"><span /> Сейчас в работе</span></div>
-                    <h3>{project.title}</h3>
-                    {project.code && <p className="project-code">{project.code}</p>}
-                    {project.progressPercent !== undefined ? (
-                      <div className="active-progress" aria-label={`Готовность ${project.progressPercent}%`}>
-                        <div className="active-progress__row"><span>Прогресс проекта</span><strong>{project.progressPercent}%</strong></div>
-                        <div className="active-progress__track"><span style={{ width: `${Math.min(100, Math.max(0, project.progressPercent))}%` }} /></div>
-                      </div>
-                    ) : !project.currentStage ? (
-                      <div className="active-card__status-note"><Layers3 size={17} /> Этапы будут обновляться по мере работы</div>
-                    ) : null}
-                    {project.currentStage && (
-                      <div className="active-stage" aria-label={`Текущий этап: ${project.currentStage}`}>
-                        <span className="active-stage__label"><b>Текущий этап</b></span>
-                        <span className="active-stage__badge">{project.currentStage}</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="active-card__decoration" aria-hidden="true"><span>DN</span></div>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section className="timeline-section timeline-section--planned" aria-labelledby="planned-heading">
-            <SectionHeading id="planned-heading" status="planned" title="В планах" description="Следующие фигурки и идеи, которые хотим воплотить." />
-            <div className="timeline-section__content">
-              <div className="planned-grid">
-                {site.planned.map(project => <PlannedCard project={project} key={project.id} />)}
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <section className="telegram-banner" aria-labelledby="telegram-heading">
-          <span className="telegram-banner__icon"><Send size={31} strokeWidth={1.6} /></span>
-          <span className="telegram-banner__rule" aria-hidden="true" />
-          <div className="telegram-banner__copy">
-            <span className="telegram-banner__eyebrow"><Sparkles size={14} /> ВАШЕ МНЕНИЕ ВАЖНО</span>
-            <h2 id="telegram-heading">Влияйте на будущие фигурки!</h2>
-            <p>Предлагайте персонажей, участвуйте в голосованиях и следите за процессом создания в нашем Telegram-канале.</p>
-          </div>
-          <SocialLink type="telegram" variant="cta" onMissing={setNotice} />
-        </section>
+        {isArchive ? <CompletedArchive /> : <Roadmap onMissing={setNotice} />}
       </main>
 
       <footer className="footer">
@@ -254,6 +222,85 @@ function App() {
         </div>
       )}
     </div>
+  );
+}
+
+function Roadmap({ onMissing }: { onMissing: (name: string) => void }) {
+  return (
+    <>
+      <section className="hero" aria-labelledby="page-heading">
+        <span className="hero__eyebrow"><span className="hero__rule" /> DN COLLECTIBLES</span>
+        <h1 id="page-heading">{site.heading}</h1>
+        <p>{site.intro}</p>
+        <span className="hero__watermark" aria-hidden="true">DN</span>
+      </section>
+
+      <div className="timeline" aria-label="Статусы проектов">
+        <section className="timeline-section timeline-section--done" aria-labelledby="finished-heading">
+          <SectionHeading id="finished-heading" status="done" title="Последние завершённые проекты" description="Коллекции, которые уже созданы и готовы." />
+          <div className="timeline-section__content">
+            <CompletedGrid projects={site.completed.slice(0, 3)} heading="h3" />
+            <a className="completed-archive-link" href={archiveUrl}>
+              Все завершённые проекты <ArrowRight size={17} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        <section className="timeline-section timeline-section--active" aria-labelledby="active-heading">
+          <SectionHeading id="active-heading" status="active" title="В работе" description="Фигурки, над которыми сейчас идёт работа." />
+          <div className="timeline-section__content active-list">
+            {site.active.map(project => (
+              <article className="active-card" key={project.id}>
+                <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} className="active-card__art" />
+                <div className="active-card__details">
+                  <div className="active-card__topline">
+                    <CategoryTag category={project.category} />
+                    <span className="active-status"><span /> Сейчас в работе</span>
+                  </div>
+                  <h3>{project.title}</h3>
+                  {project.code && <p className="project-code">{project.code}</p>}
+                  {project.progressPercent !== undefined ? (
+                    <div className="active-progress" aria-label={`Готовность ${project.progressPercent}%`}>
+                      <div className="active-progress__row"><span>Прогресс проекта</span><strong>{project.progressPercent}%</strong></div>
+                      <div className="active-progress__track"><span style={{ width: `${Math.min(100, Math.max(0, project.progressPercent))}%` }} /></div>
+                    </div>
+                  ) : !project.currentStage ? (
+                    <div className="active-card__status-note"><Layers3 size={17} /> Этапы будут обновляться по мере работы</div>
+                  ) : null}
+                  {project.currentStage && (
+                    <div className="active-stage" aria-label={`Текущий этап: ${project.currentStage}`}>
+                      <span className="active-stage__label"><b>Текущий этап</b></span>
+                      <span className="active-stage__badge">{project.currentStage}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="active-card__decoration" aria-hidden="true"><span>DN</span></div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="timeline-section timeline-section--planned" aria-labelledby="planned-heading">
+          <SectionHeading id="planned-heading" status="planned" title="В планах" description="Следующие фигурки и идеи, которые хотим воплотить." />
+          <div className="timeline-section__content">
+            <div className="planned-grid">
+              {site.planned.map(project => <PlannedCard project={project} key={project.id} />)}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="telegram-banner" aria-labelledby="telegram-heading">
+        <span className="telegram-banner__icon"><Send size={31} strokeWidth={1.6} /></span>
+        <span className="telegram-banner__rule" aria-hidden="true" />
+        <div className="telegram-banner__copy">
+          <span className="telegram-banner__eyebrow"><Sparkles size={14} /> ВАШЕ МНЕНИЕ ВАЖНО</span>
+          <h2 id="telegram-heading">Влияйте на будущие фигурки!</h2>
+          <p>Предлагайте персонажей, участвуйте в голосованиях и следите за процессом создания в нашем Telegram-канале.</p>
+        </div>
+        <SocialLink type="telegram" variant="cta" onMissing={onMissing} />
+      </section>
+    </>
   );
 }
 
