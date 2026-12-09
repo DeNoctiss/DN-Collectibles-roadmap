@@ -6,6 +6,6 @@ const root = document.getElementById('root')!;
 
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
-    <App isArchive={root.dataset.page === 'completed'} />
+    <App isArchive={root.dataset.page === 'completed'} projectId={root.dataset.project} />
   </React.StrictMode>,
 );

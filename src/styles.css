@@ -105,7 +105,7 @@ img { max-width: 100%; }
 .completed-archive h1 { margin: 0 0 clamp(20px, 3vw, 38px); font-size: clamp(32px, 5vw, 60px); line-height: 1.07; letter-spacing: -.055em; font-weight: 800; }
 .finished-card { position: relative; container-type: inline-size; overflow: hidden; border-radius: 14px; background: #310f1b; box-shadow: 0 7px 23px #33131a0a; }
 .finished-card .project-image { position: relative; aspect-ratio: 16 / 9; background: inherit; }
-.finished-card .project-image img { position: absolute; inset: 0; object-fit: contain; }
+.finished-card .project-image img { position: absolute; inset: 0; object-fit: contain; transform-origin: center top; }
 .finished-card__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(15 10 12 / 82%), rgb(15 10 12 / 50%) 25%, transparent 63%); }
 .finished-card .category-tag { position: absolute; inset: 14px auto auto 18px; max-width: calc(100% - 36px); box-shadow: 0 1px 5px #16091236; }
 .finished-card__bottom { color: white; padding: 17px 18px; position: absolute; inset: auto 0 0; display: flex; align-items: end; justify-content: space-between; gap: 8px; text-shadow: 0 1px 5px #0f0a0c9e; }

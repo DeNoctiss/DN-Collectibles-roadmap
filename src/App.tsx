@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -11,9 +12,12 @@ import {
   Youtube,
   X,
 } from 'lucide-react';
+import { ProjectGallery } from './components/ProjectGallery';
 import { ProjectImage } from './components/ProjectImage';
-import { site, type Category, type Project } from './content/site';
+import { site, type Category, type Project, type ProjectDetails } from './content/site';
+import { utopiashowGalleryPreview } from './content/utopiashow-gallery-preview';
 import './styles.css';
+import './project-detail.css';
 
 const year = new Date().getFullYear();
 const archiveUrl = `${import.meta.env.BASE_URL}completed.html`;
@@ -85,9 +89,21 @@ function CategoryTag({ category }: { category: Category }) {
 }
 
 function FinishedCard({ project, heading: Heading }: { project: Project; heading: 'h2' | 'h3' }) {
+  const href = project.details ? `${import.meta.env.BASE_URL}${project.id}.html` : undefined;
+  const Card = href ? 'a' : 'article';
+
   return (
-    <article className="finished-card" aria-label={`${project.title} — завершённый проект`}>
-      <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} />
+    <Card
+      className="finished-card"
+      href={href}
+      aria-label={href ? `Открыть проект ${project.title}` : `${project.title} — завершённый проект`}
+    >
+      <ProjectImage
+        src={project.image}
+        alt={project.imageAlt}
+        position={project.imagePosition}
+        scale={project.imageScale}
+      />
       <div className="finished-card__shade" aria-hidden="true" />
       <CategoryTag category={project.category} />
       <div className="finished-card__bottom">
@@ -95,9 +111,11 @@ function FinishedCard({ project, heading: Heading }: { project: Project; heading
           <Heading className="finished-card__title">{project.title}</Heading>
           {project.code && <p>{project.code}</p>}
         </div>
-        <span className="finished-card__check" title="Завершено"><Check size={15} strokeWidth={2.8} /></span>
+        <span className="finished-card__check" title={href ? 'Открыть проект' : 'Завершено'} aria-hidden="true">
+          {href ? <ArrowUpRight size={16} /> : <Check size={15} strokeWidth={2.8} />}
+        </span>
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -116,6 +134,60 @@ function CompletedArchive() {
       {site.completed.length > 0 ? (
         <CompletedGrid projects={site.completed} heading="h2" />
       ) : <p>Здесь появятся завершённые проекты.</p>}
+    </section>
+  );
+}
+
+function ProjectDetail({ project, details }: { project: Project; details: ProjectDetails }) {
+  const canPreview = import.meta.env.DEV && project.id === 'utopiashow';
+  const previewing = canPreview && new URLSearchParams(window.location.search).get('gallery') === '10';
+
+  return (
+    <section className="project-detail" aria-labelledby="project-title">
+      <div className="project-detail__navigation">
+        <a className="project-detail__back" href={archiveUrl}><ArrowLeft size={17} aria-hidden="true" /> К архиву</a>
+        {canPreview && (
+          <a className="project-detail__back" href={previewing ? '?' : '?gallery=10'}>
+            {previewing ? 'Обычная галерея' : 'Демо на 10 фото'}
+          </a>
+        )}
+      </div>
+      <div className="project-detail__layout">
+        <div className="project-detail__identity">
+          <h1 id="project-title" translate="no">{project.title}</h1>
+          <p>{details.subject}</p>
+        </div>
+        <ProjectGallery
+          projectId={project.id}
+          photos={details.photos}
+          previewCrops={previewing ? utopiashowGalleryPreview : undefined}
+        />
+        <div className="project-detail__facts">
+          <CategoryTag category={project.category} />
+          {project.description && <p>{project.description}</p>}
+          {(project.code || details.heightCm !== undefined) && (
+            <dl>
+              {project.code && (
+                <div>
+                  <dt>Коллекционный номер</dt>
+                  <dd translate="no">{project.code}</dd>
+                </div>
+              )}
+              {details.heightCm !== undefined && (
+                <div>
+                  <dt>Высота фигурки</dt>
+                  <dd>{details.heightCm.toLocaleString('ru-RU')}&nbsp;см</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          {details.profile && isSafeExternalUrl(details.profile.url) && (
+            <a className="project-detail__profile" href={details.profile.url} target="_blank" rel="noopener noreferrer">
+              {details.profile.label} <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -163,8 +235,10 @@ function SocialLink({
   );
 }
 
-function App({ isArchive = false }: { isArchive?: boolean }) {
+function App({ isArchive = false, projectId }: { isArchive?: boolean; projectId?: string }) {
   const [notice, setNotice] = useState<string | null>(null);
+  const project = projectId ? site.completed.find(item => item.id === projectId) : undefined;
+  const isRoadmap = !isArchive && !projectId;
 
   useEffect(() => {
     if (!notice) return;
@@ -176,7 +250,7 @@ function App({ isArchive = false }: { isArchive?: boolean }) {
   }, [notice]);
 
   return (
-    <div className={isArchive ? 'app-shell app-shell--archive' : 'app-shell'}>
+    <div className={isRoadmap ? 'app-shell' : 'app-shell app-shell--archive'}>
       <a className="skip-link" href="#content">Перейти к содержимому</a>
 
       <header className="site-header">
@@ -184,8 +258,8 @@ function App({ isArchive = false }: { isArchive?: boolean }) {
           <Brand />
           <nav aria-label="Основная навигация">
             <a
-              href={isArchive ? import.meta.env.BASE_URL : '#content'}
-              aria-current={isArchive ? undefined : 'page'}
+              href={isRoadmap ? '#content' : import.meta.env.BASE_URL}
+              aria-current={isRoadmap ? 'page' : undefined}
               className="nav-link"
             >Роадмап</a>
             <a href={archiveUrl} aria-current={isArchive ? 'page' : undefined} className="nav-link">Архив</a>
@@ -195,7 +269,9 @@ function App({ isArchive = false }: { isArchive?: boolean }) {
       </header>
 
       <main className="container" id="content">
-        {isArchive ? <CompletedArchive /> : <Roadmap onMissing={setNotice} />}
+        {project?.details ? <ProjectDetail project={project} details={project.details} /> : (
+          isRoadmap ? <Roadmap onMissing={setNotice} /> : <CompletedArchive />
+        )}
       </main>
 
       <footer className="footer">

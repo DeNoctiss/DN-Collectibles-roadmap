@@ -4,6 +4,14 @@
  * and update `image` below. No backend is needed.
  */
 export type Category = 'Музыканты' | 'Блогеры' | 'Спортсмены' | 'Аниме' | 'Игры' | 'Фильмы и сериалы' | 'Авторские';
+export type ProjectPhoto = { id: string; label: string; alt: string };
+export type ProjectDetails = {
+  subject: string;
+  photos: [ProjectPhoto, ...ProjectPhoto[]];
+  heightCm?: number;
+  profile?: { label: string; url: string };
+};
+
 export type Project = {
   id: string;
   title: string;
@@ -11,9 +19,11 @@ export type Project = {
   category: Category;
   image: string;
   imagePosition?: string;
+  imageScale?: number;
   imageFit?: 'cover' | 'contain';
   imageAlt: string;
   description?: string;
+  details?: ProjectDetails;
 };
 
 export type ActiveProject = Project & {
@@ -60,7 +70,23 @@ export const site: SiteContent = {
       code: 'BLG-001',
       category: 'Блогеры',
       image: '/images/utopiashow-preview.webp',
+      imageScale: 1.16,
       imageAlt: 'Фигурка Евгения Попадинца с гитарой и скейтбордом на красном фоне',
+      description: 'Евгений Попадинец, известный как Топа, создал и ведёт научно-популярный YouTube-канал Utopia Show. Вместе с командой он проверяет популярные мифы, выясняет, откуда взялись городские легенды, и разбирает истории о паранормальном. Среди рубрик канала — «Топ Сикрет» и «Мифы, в которые мы верим».',
+      details: {
+        subject: 'Евгений Попадинец',
+        heightCm: 12,
+        profile: {
+          label: 'Utopia Show на YouTube',
+          url: 'https://www.youtube.com/@UtopiaShow',
+        },
+        photos: [
+          { id: 'front', label: 'Спереди', alt: 'Фигурка Евгения Попадинца анфас, с синей гитарой и скейтбордом' },
+          { id: 'right', label: 'Справа', alt: 'Фигурка в профиль со стороны синей гитары' },
+          { id: 'back', label: 'Сзади', alt: 'Задняя сторона фигурки, джинсовой куртки, гитары и скейтборда' },
+          { id: 'left', label: 'Слева', alt: 'Фигурка в профиль со стороны наручных часов и скейтборда' },
+        ],
+      },
     },
     {
       id: 'david-belle',
@@ -68,6 +94,7 @@ export const site: SiteContent = {
       code: 'SPT-001',
       category: 'Спортсмены',
       image: '/images/david-belle-preview.webp',
+      imageScale: 1.2,
       imageAlt: 'Фигурка Давида Белля в худи, с руками в карманах, на бирюзовом фоне',
     },
     {

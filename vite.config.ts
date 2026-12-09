@@ -7,7 +7,7 @@ export default defineConfig({
   base: './',
   build: {
     rollupOptions: {
-      input: ['index.html', 'completed.html'],
+      input: ['index.html', 'completed.html', 'utopiashow.html'],
     },
   },
 });
