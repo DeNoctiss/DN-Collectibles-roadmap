@@ -27,6 +27,7 @@ export type Project = {
 };
 
 export type ActiveProject = Project & {
+  imageBackdrop?: 'burgundy';
   /** Set a number from 0 to 100 to show a progress bar. Leave unset until verified. */
   progressPercent?: number;
   /** Optional confirmed current stage, e.g. '3D-модель' or 'Покраска'. */
@@ -109,26 +110,26 @@ export const site: SiteContent = {
   ],
   active: [
     {
+      id: 'hatters',
+      title: 'The Hatters',
+      code: 'MUS-004 — MUS-008',
+      category: 'Музыканты',
+      image: '/images/hatters-group-preview.webp',
+      imageAlt: 'Пять фигурок The Hatters с барабанными палочками, микрофоном, скрипкой, аккордеоном и бас-гитарой',
+      currentStage: 'В печати',
+    },
+    {
       id: 'punkdepo',
       title: 'PUNKDEPO',
       code: 'MUS-0009 — MUS-0010',
       category: 'Музыканты',
       image: '/images/punkdepo-preview.webp',
-      imagePosition: 'center 41%',
+      imageBackdrop: 'burgundy',
       imageAlt: 'Концепты фигурок PUNKDEPO: Игорь с бирюзовой гитарой и Руслан с микрофоном',
       currentStage: 'Создание 3D-модели',
     },
   ],
   planned: [
-    {
-      id: 'hatters',
-      title: 'The Hatters',
-      code: 'MUS-0004 — MUS-0008',
-      category: 'Музыканты',
-      image: '/images/hatters-preview.webp',
-      imageFit: 'contain',
-      imageAlt: 'Логотип The Hatters',
-    },
     {
       id: 'gojo',
       title: 'Сатору Годжо',

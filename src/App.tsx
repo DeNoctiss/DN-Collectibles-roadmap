@@ -327,7 +327,12 @@ function Roadmap({ onMissing }: { onMissing: (name: string) => void }) {
           <div className="timeline-section__content active-list">
             {site.active.map(project => (
               <article className="active-card" key={project.id}>
-                <ProjectImage src={project.image} alt={project.imageAlt} position={project.imagePosition} className="active-card__art" />
+                <ProjectImage
+                  src={project.image}
+                  alt={project.imageAlt}
+                  position={project.imagePosition}
+                  className={project.imageBackdrop === 'burgundy' ? 'active-card__art active-card__art--burgundy' : 'active-card__art'}
+                />
                 <div className="active-card__details">
                   <div className="active-card__topline">
                     <CategoryTag category={project.category} />

@@ -14,7 +14,7 @@
   --surface: #f9f6f7;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 body { margin: 0; min-width: 320px; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; }
@@ -123,8 +123,11 @@ img { max-width: 100%; }
 
 /* Active */
 .active-list { display: grid; gap: 16px; }
-.active-card { min-height: 245px; display: grid; grid-template-columns: 37% 1fr; overflow: hidden; position: relative; background: linear-gradient(110deg, #f6eaee 0%, #faf7f8 58%, #f8f4f5 100%); border: 1px solid #f0e9eb; border-radius: 18px; }
-.active-card__art { height: 100%; min-height: 245px; border-top-left-radius: 18px; border-bottom-left-radius: 18px; position: relative; clip-path: polygon(0 0, 98% 0, 88% 100%, 0 100%); }
+.active-card { display: grid; grid-template-columns: 55% minmax(0, 1fr); overflow: hidden; position: relative; background: linear-gradient(110deg, #f6eaee 0%, #faf7f8 58%, #f8f4f5 100%); border: 1px solid #f0e9eb; border-radius: 18px; }
+.active-card__art { position: relative; align-self: start; aspect-ratio: 16 / 9; clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%); }
+.active-card__art img { position: absolute; inset: 0; object-fit: contain; }
+.active-card__art--burgundy { background: linear-gradient(#36010c, #39010d 15%, #3b010e 45%, #430111 75%, #550618 91%, #4a0312); }
+.active-card__art--burgundy img { width: 75%; margin-inline: auto; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .active-card__details { position: relative; z-index: 1; padding: 28px 22px 28px 24px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; }
 .active-card__topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
 .active-status { font-size: 11px; font-weight: 750; color: var(--wine); display: inline-flex; align-items: center; gap: 7px; }
@@ -183,12 +186,16 @@ img { max-width: 100%; }
 @media (max-width: 1000px) {
   .container { width: min(900px, calc(100% - 56px)); }
   .hero__watermark { right: 20px; font-size: 230px; }
-  .active-card { grid-template-columns: 39% 1fr; }
+  .active-card__details { padding-block: 16px; }
   .telegram-banner { flex-wrap: wrap; }
   .telegram-banner__button { margin-left: 94px; }
 }
 @media (max-width: 900px) {
   .completed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+  .active-card { grid-template-columns: minmax(0, 1fr); }
+  .active-card__art { clip-path: none; }
 }
 @media (max-width: 700px) {
   .container { width: calc(100% - 36px); }
@@ -214,8 +221,6 @@ img { max-width: 100%; }
   .section-heading p { font-size: 12px; }
   .timeline-section__content { margin-left: 43px; padding-top: 16px; }
   .completed-grid { grid-template-columns: 1fr; gap: 13px; }
-  .active-card { grid-template-columns: 1fr; }
-  .active-card__art { height: 212px; min-height: 0; clip-path: none; border-radius: 0; }
   .active-card__details { padding: 21px 20px 24px; min-height: 180px; }
   .active-card h3 { font-size: 29px; }
   .active-card__decoration { font-size: 120px; }
