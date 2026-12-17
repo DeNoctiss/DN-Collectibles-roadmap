@@ -116,7 +116,7 @@ export const site: SiteContent = {
       category: 'Музыканты',
       image: '/images/hatters-group-preview.webp',
       imageAlt: 'Пять фигурок The Hatters с барабанными палочками, микрофоном, скрипкой, аккордеоном и бас-гитарой',
-      currentStage: 'В печати',
+      currentStage: 'Покраска',
     },
     {
       id: 'punkdepo',
