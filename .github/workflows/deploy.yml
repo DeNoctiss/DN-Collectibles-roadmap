@@ -29,34 +29,36 @@ jobs:
             exit 1
           fi
           echo 'Private key loaded.'
-          mkdir -p ~/.ssh "$probe_dir/dist"
-          chmod 700 ~/.ssh
-          install -m 600 "$probe_dir/key" ~/.ssh/id_ed25519
-          install -m 600 "$probe_dir/known_hosts" ~/.ssh/known_hosts
-          if timeout 35s rsync --dry-run -az --delay-updates \
-            -e 'ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20' \
-            "$probe_dir/dist/" "$VPS_USER@$VPS_HOST:/var/www/collectibles/" > /dev/null 2>"$probe_dir/ssh.log"; then
-            echo 'Rsync dry run succeeded.'
-            exit 0
-          else
-            ssh_status=$?
-          fi
-          log="$probe_dir/ssh.log"
-          if grep -Fq 'Connection established' "$log"; then echo 'TCP connection established.'; fi
-          if grep -Fq 'Remote protocol version' "$log"; then echo 'SSH banner received.'; fi
-          if grep -Fq 'SSH2_MSG_KEXINIT sent' "$log"; then echo 'Client KEXINIT sent.'; fi
-          if grep -Fq 'SSH2_MSG_KEXINIT received' "$log"; then echo 'Server KEXINIT received.'; fi
-          if grep -Fq 'expecting SSH2_MSG_KEX_ECDH_REPLY' "$log"; then echo 'Waiting for server key exchange reply.'; fi
-          if grep -Fq 'Sending command' "$log"; then echo 'Remote rsync command requested.'; fi
-          if grep -Fq 'SSH2_MSG_NEWKEYS received' "$log"; then echo 'SSH key exchange completed.'; fi
-          if grep -Fq 'is known and matches' "$log"; then echo 'Server host key matched.'; fi
-          if grep -Fq 'Offering public key' "$log"; then echo 'Deploy public key offered.'; fi
-          if grep -Fq 'Authenticated to ' "$log"; then echo 'SSH authentication succeeded.'; fi
-          if grep -Eiq 'Could not resolve hostname|Name or service not known' "$log"; then echo 'DNS resolution failed.'; fi
-          if grep -Eiq 'Connection refused|No route to host|Network is unreachable' "$log"; then echo 'TCP connection refused or unreachable.'; fi
-          if grep -Eiq 'Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED' "$log"; then echo 'Server host key verification failed.'; fi
-          if grep -Fq 'Permission denied' "$log"; then echo 'Authentication rejected.'; fi
-          if grep -Eiq 'timed out|timeout' "$log"; then echo 'SSH connection or handshake timed out.'; fi
-          if grep -Eiq 'Connection closed|Connection reset' "$log"; then echo 'SSH connection closed or reset.'; fi
-          echo "SSH exit code: $ssh_status"
-          exit "$ssh_status"
+          probe() {
+            local algorithm="$1"
+            local -a options=()
+            local log="$probe_dir/ssh.log"
+            if [[ "$algorithm" != default ]]; then
+              options=(-o "KexAlgorithms=$algorithm")
+            fi
+            echo "Testing $algorithm"
+            if timeout -k 2s 12s ssh -v -T -l "$VPS_USER" -i "$probe_dir/key" \
+              "${options[@]}" -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$probe_dir/known_hosts" \
+              -o ConnectTimeout=10 -- "$VPS_HOST" true >/dev/null 2>"$log"; then
+              echo "$algorithm: authenticated"
+              return 0
+            fi
+            if grep -Fq 'Remote protocol version' "$log"; then echo "$algorithm: SSH banner received"; fi
+            if grep -Fq 'SSH2_MSG_KEXINIT received' "$log"; then echo "$algorithm: server KEXINIT received"; fi
+            if grep -Fq 'expecting SSH2_MSG_KEX_ECDH_REPLY' "$log" && ! grep -Fq 'SSH2_MSG_KEX_ECDH_REPLY received' "$log"; then
+              echo "$algorithm: server key exchange reply missing"
+            fi
+            if grep -Fq 'SSH2_MSG_NEWKEYS received' "$log"; then echo "$algorithm: key exchange completed"; fi
+            if grep -Eiq 'no matching key exchange method' "$log"; then echo "$algorithm: key exchange algorithm unsupported"; fi
+            echo "$algorithm: connection failed"
+            return 1
+          }
+          first=failed
+          alternate=failed
+          last=failed
+          if probe default; then first=passed; fi
+          if probe curve25519-sha256; then alternate=passed; fi
+          if probe default; then last=passed; fi
+          echo "Comparison: default=$first, curve25519=$alternate, default=$last"
+          [[ "$first" == passed || "$alternate" == passed || "$last" == passed ]]
