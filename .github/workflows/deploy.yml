@@ -7,9 +7,14 @@ jobs:
   ssh-check:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        kex: [default, curve25519-sha256]
     steps:
       - name: Check SSH connection
         env:
+          PROBE_KEX: ${{ matrix.kex }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -29,7 +34,11 @@ jobs:
             exit 1
           fi
           echo 'Private key loaded.'
-          if timeout 35s ssh -v -T -l "$VPS_USER" -i "$probe_dir/key" \
+          kex_options=()
+          if [[ "$PROBE_KEX" != default ]]; then
+            kex_options=(-o "KexAlgorithms=$PROBE_KEX")
+          fi
+          if timeout 30s ssh -v "${kex_options[@]}" -T -l "$VPS_USER" -i "$probe_dir/key" \
             -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$probe_dir/known_hosts" -o ConnectTimeout=20 \
             -- "$VPS_HOST" true > /dev/null 2>"$probe_dir/ssh.log"; then
@@ -41,6 +50,9 @@ jobs:
           log="$probe_dir/ssh.log"
           if grep -Fq 'Connection established' "$log"; then echo 'TCP connection established.'; fi
           if grep -Fq 'Remote protocol version' "$log"; then echo 'SSH banner received.'; fi
+          if grep -Fq 'SSH2_MSG_KEXINIT sent' "$log"; then echo 'Client KEXINIT sent.'; fi
+          if grep -Fq 'SSH2_MSG_KEXINIT received' "$log"; then echo 'Server KEXINIT received.'; fi
+          if grep -Fq 'expecting SSH2_MSG_KEX_ECDH_REPLY' "$log"; then echo 'Waiting for server key exchange reply.'; fi
           if grep -Fq 'SSH2_MSG_NEWKEYS received' "$log"; then echo 'SSH key exchange completed.'; fi
           if grep -Fq 'is known and matches' "$log"; then echo 'Server host key matched.'; fi
           if grep -Fq 'Offering public key' "$log"; then echo 'Deploy public key offered.'; fi
