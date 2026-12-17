@@ -1,59 +1,55 @@
-
-name: Deploy DN Collectibles to VPS
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
+name: Diagnose VPS SSH
+on: workflow_dispatch
 permissions:
   contents: read
 
-concurrency:
-  group: dn-collectibles-production
-  cancel-in-progress: false
-
 jobs:
-  deploy:
+  ssh-check:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 2
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install Yarn Classic
-        run: npm install -g yarn@1.22.19
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build website
-        run: yarn build
-
-      - name: Check build output
-        run: test -s dist/index.html
-
-      - name: Upload website to VPS
+      - name: Check SSH connection
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
-          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-
-          rsync -az --delete --delay-updates \
-            -e "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-            dist/ "$VPS_USER@$VPS_HOST:/var/www/collectibles/"
+          : "${DEPLOY_KEY:?DEPLOY_SSH_KEY is empty}"
+          : "${KNOWN_HOSTS:?DEPLOY_KNOWN_HOSTS is empty}"
+          : "${VPS_HOST:?VPS_HOST is empty}"
+          : "${VPS_USER:?VPS_USER is empty}"
+          umask 077
+          probe_dir=$(mktemp -d)
+          trap 'rm -rf -- "$probe_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$probe_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$probe_dir/known_hosts"
+          if ! ssh-keygen -y -P '' -f "$probe_dir/key" >/dev/null 2>&1; then
+            echo 'DEPLOY_SSH_KEY could not be loaded as an unencrypted private key.'
+            exit 1
+          fi
+          echo 'Private key loaded.'
+          if timeout 35s ssh -v -T -l "$VPS_USER" -i "$probe_dir/key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$probe_dir/known_hosts" -o ConnectTimeout=20 \
+            -- "$VPS_HOST" true > /dev/null 2>"$probe_dir/ssh.log"; then
+            echo 'SSH authentication and remote true command succeeded.'
+            exit 0
+          else
+            ssh_status=$?
+          fi
+          log="$probe_dir/ssh.log"
+          if grep -Fq 'Connection established' "$log"; then echo 'TCP connection established.'; fi
+          if grep -Fq 'Remote protocol version' "$log"; then echo 'SSH banner received.'; fi
+          if grep -Fq 'SSH2_MSG_NEWKEYS received' "$log"; then echo 'SSH key exchange completed.'; fi
+          if grep -Fq 'is known and matches' "$log"; then echo 'Server host key matched.'; fi
+          if grep -Fq 'Offering public key' "$log"; then echo 'Deploy public key offered.'; fi
+          if grep -Fq 'Authenticated to ' "$log"; then echo 'SSH authentication succeeded.'; fi
+          if grep -Eiq 'Could not resolve hostname|Name or service not known' "$log"; then echo 'DNS resolution failed.'; fi
+          if grep -Eiq 'Connection refused|No route to host|Network is unreachable' "$log"; then echo 'TCP connection refused or unreachable.'; fi
+          if grep -Eiq 'Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED' "$log"; then echo 'Server host key verification failed.'; fi
+          if grep -Fq 'Permission denied' "$log"; then echo 'Authentication rejected.'; fi
+          if grep -Eiq 'timed out|timeout' "$log"; then echo 'SSH connection or handshake timed out.'; fi
+          if grep -Eiq 'Connection closed|Connection reset' "$log"; then echo 'SSH connection closed or reset.'; fi
+          echo "SSH exit code: $ssh_status"
+          exit "$ssh_status"
