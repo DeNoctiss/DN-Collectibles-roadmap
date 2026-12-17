@@ -7,14 +7,9 @@ jobs:
   ssh-check:
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    strategy:
-      fail-fast: false
-      matrix:
-        kex: [default, curve25519-sha256]
     steps:
       - name: Check SSH connection
         env:
-          PROBE_KEX: ${{ matrix.kex }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -34,15 +29,14 @@ jobs:
             exit 1
           fi
           echo 'Private key loaded.'
-          kex_options=()
-          if [[ "$PROBE_KEX" != default ]]; then
-            kex_options=(-o "KexAlgorithms=$PROBE_KEX")
-          fi
-          if timeout 30s ssh -v "${kex_options[@]}" -T -l "$VPS_USER" -i "$probe_dir/key" \
-            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$probe_dir/known_hosts" -o ConnectTimeout=20 \
-            -- "$VPS_HOST" true > /dev/null 2>"$probe_dir/ssh.log"; then
-            echo 'SSH authentication and remote true command succeeded.'
+          mkdir -p ~/.ssh "$probe_dir/dist"
+          chmod 700 ~/.ssh
+          install -m 600 "$probe_dir/key" ~/.ssh/id_ed25519
+          install -m 600 "$probe_dir/known_hosts" ~/.ssh/known_hosts
+          if timeout 35s rsync --dry-run -az --delay-updates \
+            -e 'ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20' \
+            "$probe_dir/dist/" "$VPS_USER@$VPS_HOST:/var/www/collectibles/" > /dev/null 2>"$probe_dir/ssh.log"; then
+            echo 'Rsync dry run succeeded.'
             exit 0
           else
             ssh_status=$?
@@ -53,6 +47,7 @@ jobs:
           if grep -Fq 'SSH2_MSG_KEXINIT sent' "$log"; then echo 'Client KEXINIT sent.'; fi
           if grep -Fq 'SSH2_MSG_KEXINIT received' "$log"; then echo 'Server KEXINIT received.'; fi
           if grep -Fq 'expecting SSH2_MSG_KEX_ECDH_REPLY' "$log"; then echo 'Waiting for server key exchange reply.'; fi
+          if grep -Fq 'Sending command' "$log"; then echo 'Remote rsync command requested.'; fi
           if grep -Fq 'SSH2_MSG_NEWKEYS received' "$log"; then echo 'SSH key exchange completed.'; fi
           if grep -Fq 'is known and matches' "$log"; then echo 'Server host key matched.'; fi
           if grep -Fq 'Offering public key' "$log"; then echo 'Deploy public key offered.'; fi
